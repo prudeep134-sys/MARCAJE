@@ -7,7 +7,7 @@
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html, body {
-    overflow-x: hidden;
+    overflow-x: clip;
     width: 100%;
   }
   body {
@@ -23,15 +23,18 @@
   .container { max-width: 900px; margin: 0 auto; width: 100%; }
 
   .header {
+    position: sticky;
+    top: max(8px, env(safe-area-inset-top));
+    z-index: 50;
     background: white;
     border-radius: 16px;
-    padding: 24px;
+    padding: 12px 16px;
     box-shadow: 0 8px 25px rgba(0,0,0,.15);
     text-align: center;
     margin-bottom: 20px;
   }
-  .header h1 { color:#1f2937; font-size: 1.8em; margin-bottom: 4px; }
-  .header p { color:#6b7280; font-size: .95em; }
+  .header h1 { color:#1f2937; font-size: 1.3em; margin-bottom: 2px; }
+  .header p { color:#6b7280; font-size: .8em; }
 
   .card {
     background: white;
@@ -43,6 +46,23 @@
   }
   .card h2 { color:#1f2937; font-size:1.2em; margin-bottom:16px; }
   .card h2 .anio-chip { color:#9ca3af; font-weight:400; font-size:.7em; }
+
+  /* Secciones plegables */
+  .plegable > summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: #1f2937;
+    list-style: none;
+  }
+  .plegable > summary::-webkit-details-marker { display: none; }
+  .plegable > summary::after { content: ' ▾'; color:#9ca3af; }
+  .plegable[open] > summary::after { content: ' ▴'; }
+  .plegable[open] > summary { margin-bottom: 14px; }
+  .card.plegable > summary { font-size: 1.2em; }
+  .plegable .anio-chip { color:#9ca3af; font-weight:400; font-size:.8em; }
+  .plegable-leyenda { margin-top: 20px; padding-top: 16px; border-top: 1px solid #e5e7eb; }
+  .plegable-leyenda > summary { font-size: .95em; }
+  .plegable-leyenda .leyenda { margin-top: 0; padding-top: 0; border-top: none; }
 
   .nav {
     display:flex; align-items:center; justify-content:space-between;
@@ -158,8 +178,12 @@
   .form-fila { display:flex; gap:10px; flex-wrap:wrap; }
   .form-campo { flex:1; min-width:140px; font-size:.85em; color:#374151; }
   .form-campo select, .form-campo input {
-    width:100%; padding:9px 10px; border-radius:8px; border:1.5px solid #e5e7eb;
+    width:100%; min-width:0; padding:9px 10px; border-radius:8px; border:1.5px solid #e5e7eb;
     margin-top:4px; font-size:.9em; font-family:inherit;
+  }
+  .form-campo input[type="date"], .form-campo input[type="time"] {
+    -webkit-appearance: none; appearance: none;
+    min-height: 38px; background: #fff; display: block;
   }
   .form-campo select:focus, .form-campo input:focus { outline:none; border-color:#667eea; }
 
@@ -214,48 +238,51 @@
     </div>
     <div class="calendario" id="calendario"></div>
 
-    <div class="leyenda">
-      <div class="leyenda-item">
-        <div class="leyenda-tickets"><div class="ticket verde"></div><div class="ticket verde"></div></div>
-        <span>Jornada: Entrada + Salida OK</span>
+    <details class="plegable plegable-leyenda">
+      <summary>ℹ️ Ver leyenda</summary>
+      <div class="leyenda">
+        <div class="leyenda-item">
+          <div class="leyenda-tickets"><div class="ticket verde"></div><div class="ticket verde"></div></div>
+          <span>Jornada: Entrada + Salida OK</span>
+        </div>
+        <div class="leyenda-item">
+          <div class="leyenda-tickets"><div class="ticket verde"></div><div class="ticket rojo"></div></div>
+          <span>Solo entrada marcada</span>
+        </div>
+        <div class="leyenda-item">
+          <div class="leyenda-tickets"><div class="ticket rojo"></div><div class="ticket verde"></div></div>
+          <span>Solo salida marcada</span>
+        </div>
+        <div class="leyenda-item">
+          <div class="leyenda-tickets"><div class="ticket rojo"></div><div class="ticket rojo"></div></div>
+          <span>Sin marcaje</span>
+        </div>
+        <div class="leyenda-item">
+          <span style="font-size:1.1em;">⭐</span>
+          <span>Día con turno (toca el día para ver detalle)</span>
+        </div>
+        <div class="leyenda-item">
+          <span style="font-size:1.1em;">🎉</span>
+          <span>Feriado</span>
+        </div>
+        <div class="leyenda-item">
+          <span style="font-size:1.1em;">🩺</span>
+          <span>Licencia médica</span>
+        </div>
+        <div class="leyenda-item">
+          <span style="font-size:1.1em;">📋</span>
+          <span>Día administrativo</span>
+        </div>
+        <div class="leyenda-item">
+          <span style="font-size:1.1em;">🏖️</span>
+          <span>Vacaciones / feriado legal</span>
+        </div>
+        <div class="leyenda-item">
+          <div style="width:14px;height:14px;background:#f9fafb;border:2px solid #e5e7eb;border-radius:3px;flex-shrink:0;"></div>
+          <span>No aplicaba marcaje / correos aún no leídos</span>
+        </div>
       </div>
-      <div class="leyenda-item">
-        <div class="leyenda-tickets"><div class="ticket verde"></div><div class="ticket rojo"></div></div>
-        <span>Solo entrada marcada</span>
-      </div>
-      <div class="leyenda-item">
-        <div class="leyenda-tickets"><div class="ticket rojo"></div><div class="ticket verde"></div></div>
-        <span>Solo salida marcada</span>
-      </div>
-      <div class="leyenda-item">
-        <div class="leyenda-tickets"><div class="ticket rojo"></div><div class="ticket rojo"></div></div>
-        <span>Sin marcaje</span>
-      </div>
-      <div class="leyenda-item">
-        <span style="font-size:1.1em;">⭐</span>
-        <span>Día con turno (toca el día para ver detalle)</span>
-      </div>
-      <div class="leyenda-item">
-        <span style="font-size:1.1em;">🎉</span>
-        <span>Feriado</span>
-      </div>
-      <div class="leyenda-item">
-        <span style="font-size:1.1em;">🩺</span>
-        <span>Licencia médica</span>
-      </div>
-      <div class="leyenda-item">
-        <span style="font-size:1.1em;">📋</span>
-        <span>Día administrativo</span>
-      </div>
-      <div class="leyenda-item">
-        <span style="font-size:1.1em;">🏖️</span>
-        <span>Vacaciones / feriado legal</span>
-      </div>
-      <div class="leyenda-item">
-        <div style="width:14px;height:14px;background:#f9fafb;border:2px solid #e5e7eb;border-radius:3px;flex-shrink:0;"></div>
-        <span>No aplicaba marcaje / correos aún no leídos</span>
-      </div>
-    </div>
+    </details>
 
     <div class="detalle-panel" id="detallePanel">
       <span class="cerrar" onclick="cerrarDetalle()">✕</span>
@@ -285,8 +312,8 @@
     </div>
   </div>
 
-  <div class="card">
-    <h2>📋 Saldos y Solicitudes <span class="anio-chip" id="saldosAnio"></span></h2>
+  <details class="card plegable">
+    <summary>📋 Saldos y Solicitudes <span class="anio-chip" id="saldosAnio"></span></summary>
 
     <div class="stats-row" style="grid-template-columns: repeat(2,1fr);">
       <div class="stat"><div class="num" id="saldoAdminNum">–</div><div class="lbl">Días administrativos restantes</div></div>
@@ -337,7 +364,7 @@
       </div>
       <div id="listaSolicitudes" style="display:flex; flex-direction:column; gap:6px; font-size:.85em;"></div>
     </div>
-  </div>
+  </details>
 
   <div class="card">
     <h2>🩺 Licencias Médicas</h2>
