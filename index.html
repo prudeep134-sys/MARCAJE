@@ -187,6 +187,25 @@
   }
   .form-campo select:focus, .form-campo input:focus { outline:none; border-color:#667eea; }
 
+  /* Bonos */
+  .tope-medico { background:#f9fafb; border:2px solid #e5e7eb; border-radius:10px; padding:12px; margin-bottom:16px; }
+  .tope-fila { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:.9em; color:#1f2937; }
+  .barra { height:12px; background:#e5e7eb; border-radius:999px; overflow:hidden; margin:8px 0 6px; }
+  .barra-relleno { height:100%; width:0; background:#10b981; transition: width .4s ease; }
+  .barra-relleno.alto { background:#f59e0b; }
+  .barra-relleno.lleno { background:#ef4444; }
+  .tope-detalle { font-size:.78em; color:#6b7280; }
+  .aviso-tope { font-size:.8em; display:none; }
+  .bono-item { background:#f9fafb; padding:8px 10px; border-radius:8px; border:1px solid #e5e7eb; }
+  .bono-linea { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .bono-sub { font-size:.85em; color:#6b7280; margin-top:2px; }
+  .bono-sub .pendiente { color:#b45309; font-weight:600; }
+  .bono-sub .recibido { color:#047857; font-weight:600; }
+  .bono-acciones { display:flex; gap:4px; flex-shrink:0; }
+  .bono-acciones button { border:none; background:none; cursor:pointer; font-size:1em; padding:2px 6px; }
+  .bono-acciones .btn-recibir { background:#10b981; color:white; border-radius:6px; font-size:.8em; font-weight:600; padding:4px 8px; }
+  .bono-recibir { display:none; margin-top:8px; }
+
   @media (max-width:600px){
     .dia { min-height: 0; }
     .ticket { width:11px; height:11px; }
@@ -366,6 +385,62 @@
     </div>
   </details>
 
+  <details class="card plegable">
+    <summary>🎁 Bonos y Devoluciones <span class="anio-chip" id="bonosAnio"></span></summary>
+
+    <div class="tope-medico">
+      <div class="tope-fila">
+        <strong>🩺 Devolución gastos médicos</strong>
+        <span id="topeTexto">–</span>
+      </div>
+      <div class="barra"><div class="barra-relleno" id="topeBarra"></div></div>
+      <div class="tope-detalle" id="topeDetalle"></div>
+    </div>
+
+    <div id="bonosBanner" class="estado-banner" style="display:none;"></div>
+
+    <form class="form-solicitud" id="formBono" onsubmit="return enviarBono(event)">
+      <div class="form-fila">
+        <label class="form-campo">
+          Tipo
+          <select id="bonoTipo" onchange="actualizarCamposBono()">
+            <option value="vacaciones">🏖️ Bono de vacaciones</option>
+            <option value="cumpleanos">🎂 Bono de cumpleaños</option>
+            <option value="medico">🩺 Devolución gastos médicos</option>
+          </select>
+        </label>
+        <label class="form-campo">
+          Monto <span id="bonoMontoOpc" style="color:#9ca3af;">(opcional)</span>
+          <input type="text" inputmode="numeric" id="bonoMonto" placeholder="Ej: 25000" oninput="actualizarCamposBono()">
+        </label>
+      </div>
+      <div class="form-fila">
+        <label class="form-campo">
+          Fecha solicitud
+          <input type="date" id="bonoFechaSolicitud" required>
+        </label>
+        <label class="form-campo">
+          Fecha recepción (si ya llegó)
+          <input type="date" id="bonoFechaRecibo">
+        </label>
+      </div>
+      <label class="form-campo">
+        Notas (opcional)
+        <input type="text" id="bonoNotas" placeholder="Ej: boleta consulta dental">
+      </label>
+      <div id="bonoAvisoTope" class="aviso-tope"></div>
+      <button type="submit" class="refresh-btn" id="btnBono" style="align-self:flex-start; background:#8b5cf6;">🎁 Registrar bono</button>
+    </form>
+
+    <div style="margin-top:20px; padding-top:16px; border-top:1px solid #e5e7eb;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="color:#1f2937; font-size:.9em;">Bonos registrados</strong>
+        <button type="button" class="refresh-btn" style="padding:4px 10px; font-size:.75em;" onclick="cargarMes()">🔄</button>
+      </div>
+      <div id="listaBonos" style="display:flex; flex-direction:column; gap:6px; font-size:.85em;"></div>
+    </div>
+  </details>
+
   <div class="card">
     <h2>🩺 Licencias Médicas</h2>
     <div id="licenciaBanner" class="estado-banner" style="display:none; margin-bottom:16px;"></div>
@@ -402,7 +477,7 @@ let administrativoMap = new Map();
 let vacacionesSet = new Set();
 let ultimaSincronizacion = 0; // hasta cuándo se leyeron los correos de Gmail
 
-console.log('%c[Monitor de Marcaje] versión cargada: 2026-11-09-sync-fix', 'color:#10b981; font-weight:bold;');
+console.log('%c[Monitor de Marcaje] versión cargada: 2026-12-09-bonos', 'color:#10b981; font-weight:bold;');
 
 function pad2(n) { return String(n).padStart(2, '0'); }
 function fechaClave(dt) { return `${pad2(dt.getDate())}/${pad2(dt.getMonth() + 1)}/${dt.getFullYear()}`; }
@@ -586,6 +661,7 @@ async function cargarMes() {
   renderizarCalendario(año, mesIdx);
   renderizarStats();
   renderizarListaSolicitudes(datos.solicitudes || []);
+  renderizarBonos(datos.bonos);
 }
 
 function renderizarCalendario(año, mesIdx) {
@@ -1055,6 +1131,248 @@ async function enviarLicencia(event) {
   return false;
 }
 
+// ======================= BONOS =======================
+let resumenBonos = null;
+const BONO_INFO = {
+  'Bono Vacaciones': { icono: '🏖️', nombre: 'Bono de vacaciones' },
+  'Bono Cumpleaños': { icono: '🎂', nombre: 'Bono de cumpleaños' },
+  'Devolución Gastos Médicos': { icono: '🩺', nombre: 'Devolución gastos médicos' }
+};
+
+function formatoPeso(n) {
+  const signo = n < 0 ? '-' : '';
+  return signo + '$' + String(Math.abs(Math.round(n || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+function soloDigitos(v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; }
+function hoyIso() {
+  const h = new Date();
+  return `${h.getFullYear()}-${pad2(h.getMonth() + 1)}-${pad2(h.getDate())}`;
+}
+
+function mostrarBannerBonos(clase, texto) {
+  const banner = document.getElementById('bonosBanner');
+  banner.style.display = 'block';
+  banner.className = 'estado-banner ' + clase;
+  banner.textContent = texto;
+}
+
+function renderizarBonos(b) {
+  resumenBonos = b || null;
+  const cont = document.getElementById('listaBonos');
+  document.getElementById('bonosAnio').textContent = b ? `(${b.anio})` : '';
+  if (!b) {
+    cont.innerHTML = '<span style="color:#9ca3af;">No se pudieron leer los bonos.</span>';
+    return;
+  }
+
+  // Barra del tope de gastos médicos
+  const tope = b.topeMedico || 0;
+  const pct = tope ? Math.min(100, Math.max(0, b.usadoMedico / tope * 100)) : 0;
+  const barra = document.getElementById('topeBarra');
+  barra.style.width = pct + '%';
+  barra.className = 'barra-relleno' + (pct >= 100 ? ' lleno' : pct >= 80 ? ' alto' : '');
+  document.getElementById('topeTexto').textContent = `${formatoPeso(b.usadoMedico)} de ${formatoPeso(tope)}`;
+  document.getElementById('topeDetalle').textContent =
+    `Disponible: ${formatoPeso(Math.max(0, b.saldoMedico))} · Ya devuelto: ${formatoPeso(b.reembolsadoMedico)} · Por recibir: ${formatoPeso(b.pendienteMedico)}`;
+  actualizarCamposBono();
+
+  const lista = [].concat(b.vacaciones || [], b.cumpleanos || [], b.medicos || [])
+    .sort((x, y) => parseFecha(x.fechaSolicitud) - parseFecha(y.fechaSolicitud));
+  if (lista.length === 0) {
+    cont.innerHTML = '<span style="color:#9ca3af;">Sin bonos registrados este año.</span>';
+    return;
+  }
+  cont.innerHTML = '';
+  lista.forEach(x => cont.appendChild(crearFilaBono(x)));
+}
+
+function crearFilaBono(x) {
+  const info = BONO_INFO[x.tipo] || { icono: '🎁', nombre: x.tipo };
+  const fila = document.createElement('div');
+  fila.className = 'bono-item';
+
+  const linea = document.createElement('div');
+  linea.className = 'bono-linea';
+
+  const texto = document.createElement('div');
+  const titulo = document.createElement('div');
+  titulo.style.fontWeight = '600';
+  titulo.textContent = `${info.icono} ${info.nombre}${x.monto ? ' · ' + formatoPeso(x.monto) : ''}`;
+  texto.appendChild(titulo);
+
+  const sub = document.createElement('div');
+  sub.className = 'bono-sub';
+  sub.appendChild(document.createTextNode(`Solicitado el ${x.fechaSolicitud} · `));
+  const estado = document.createElement('span');
+  estado.className = x.fechaRecibo ? 'recibido' : 'pendiente';
+  estado.textContent = x.fechaRecibo ? `✅ Recibido el ${x.fechaRecibo}` : '⏳ Pendiente';
+  sub.appendChild(estado);
+  if (x.tipo === 'Devolución Gastos Médicos' && x.restante !== undefined) {
+    sub.appendChild(document.createTextNode(` · Saldo tope: ${formatoPeso(x.restante)}`));
+  }
+  texto.appendChild(sub);
+
+  if (x.notas) {
+    const notas = document.createElement('div');
+    notas.className = 'bono-sub';
+    notas.textContent = '📝 ' + x.notas;
+    texto.appendChild(notas);
+  }
+  linea.appendChild(texto);
+
+  const acciones = document.createElement('div');
+  acciones.className = 'bono-acciones';
+  let panelRecibir = null;
+  if (!x.fechaRecibo) {
+    const btnRec = document.createElement('button');
+    btnRec.type = 'button';
+    btnRec.className = 'btn-recibir';
+    btnRec.textContent = '📥 Recibido';
+    btnRec.onclick = () => {
+      panelRecibir.style.display = panelRecibir.style.display === 'block' ? 'none' : 'block';
+    };
+    acciones.appendChild(btnRec);
+  }
+  const btnDel = document.createElement('button');
+  btnDel.type = 'button';
+  btnDel.textContent = '🗑️';
+  btnDel.title = 'Eliminar este bono';
+  btnDel.onclick = () => eliminarBonoUI(x.marcaTemporal);
+  acciones.appendChild(btnDel);
+  linea.appendChild(acciones);
+  fila.appendChild(linea);
+
+  // Mini formulario para marcar recibido
+  if (!x.fechaRecibo) {
+    panelRecibir = document.createElement('div');
+    panelRecibir.className = 'bono-recibir';
+    panelRecibir.innerHTML = `
+      <div class="form-fila">
+        <label class="form-campo">Fecha recepción <input type="date" class="recFecha"></label>
+        <label class="form-campo">Monto recibido <input type="text" inputmode="numeric" class="recMonto" placeholder="(igual al solicitado)"></label>
+      </div>
+      <button type="button" class="refresh-btn recGuardar" style="margin-top:8px;">💾 Guardar recepción</button>`;
+    panelRecibir.querySelector('.recFecha').value = hoyIso();
+    if (x.monto) panelRecibir.querySelector('.recMonto').value = x.monto;
+    const btnGuardar = panelRecibir.querySelector('.recGuardar');
+    btnGuardar.onclick = () => marcarBonoRecibido(
+      x.marcaTemporal,
+      panelRecibir.querySelector('.recFecha').value,
+      panelRecibir.querySelector('.recMonto').value,
+      btnGuardar
+    );
+    fila.appendChild(panelRecibir);
+  }
+  return fila;
+}
+
+function actualizarCamposBono() {
+  const tipo = document.getElementById('bonoTipo').value;
+  const esMedico = tipo === 'medico';
+  document.getElementById('bonoMontoOpc').textContent = esMedico ? '(obligatorio)' : '(opcional)';
+
+  const aviso = document.getElementById('bonoAvisoTope');
+  if (!esMedico || !resumenBonos) { aviso.style.display = 'none'; return; }
+
+  const disponible = Math.max(0, resumenBonos.saldoMedico);
+  const monto = soloDigitos(document.getElementById('bonoMonto').value);
+  aviso.style.display = 'block';
+  if (monto > disponible) {
+    aviso.style.color = '#991b1b';
+    aviso.textContent = `⚠️ ${formatoPeso(monto)} supera lo disponible (${formatoPeso(disponible)} de ${formatoPeso(resumenBonos.topeMedico)} en ${resumenBonos.anio}).`;
+  } else {
+    aviso.style.color = '#92400e';
+    aviso.textContent = `Quedan ${formatoPeso(disponible)} de ${formatoPeso(resumenBonos.topeMedico)} en ${resumenBonos.anio}.`;
+  }
+}
+
+async function enviarBono(event) {
+  event.preventDefault();
+  const tipo = document.getElementById('bonoTipo').value;
+  const fechaSolRaw = document.getElementById('bonoFechaSolicitud').value;
+  const fechaRecRaw = document.getElementById('bonoFechaRecibo').value;
+  const monto = soloDigitos(document.getElementById('bonoMonto').value);
+  const notas = document.getElementById('bonoNotas').value;
+
+  if (!fechaSolRaw) { alert('Selecciona la fecha de solicitud.'); return false; }
+  if (tipo === 'medico' && monto <= 0) { alert('Indica el monto de la devolución de gastos médicos.'); return false; }
+  if (fechaRecRaw && fechaRecRaw < fechaSolRaw) { alert('La fecha de recepción no puede ser anterior a la de solicitud.'); return false; }
+
+  const btn = document.getElementById('btnBono');
+  btn.disabled = true;
+  btn.textContent = '⏳ Enviando...';
+  mostrarBannerBonos('cargando', 'Registrando bono...');
+
+  try {
+    const params = new URLSearchParams({
+      accion: 'registrarBono', tipo,
+      fechaSolicitud: isoADDMMYYYY(fechaSolRaw),
+      fechaRecibo: isoADDMMYYYY(fechaRecRaw),
+      monto: monto ? String(monto) : '',
+      notas
+    });
+    const data = await llamarWebAppJSONP(`${WEB_APP_URL}?${params.toString()}`);
+    if (data.success) {
+      mostrarBannerBonos('ok', '✓ ' + data.mensaje);
+      document.getElementById('formBono').reset();
+      await cargarMes();
+    } else {
+      mostrarBannerBonos('error', '⚠️ ' + (data.mensaje || 'No se pudo registrar el bono'));
+    }
+  } catch (e) {
+    mostrarBannerBonos('error', '⚠️ ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🎁 Registrar bono';
+    actualizarCamposBono();
+  }
+  return false;
+}
+
+async function marcarBonoRecibido(marcaTemporal, fechaIso, montoTxt, btn) {
+  if (!fechaIso) { alert('Indica la fecha de recepción.'); return; }
+  btn.disabled = true;
+  btn.textContent = '⏳ Guardando...';
+  mostrarBannerBonos('cargando', 'Registrando recepción...');
+  try {
+    const monto = soloDigitos(montoTxt);
+    const params = new URLSearchParams({
+      accion: 'recibirBono', marcaTemporal,
+      fechaRecibo: isoADDMMYYYY(fechaIso),
+      monto: monto ? String(monto) : ''
+    });
+    const data = await llamarWebAppJSONP(`${WEB_APP_URL}?${params.toString()}`);
+    if (data.success) {
+      mostrarBannerBonos('ok', '✓ ' + data.mensaje);
+      await cargarMes();
+    } else {
+      mostrarBannerBonos('error', '⚠️ ' + (data.mensaje || 'No se pudo registrar la recepción'));
+    }
+  } catch (e) {
+    mostrarBannerBonos('error', '⚠️ ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '💾 Guardar recepción';
+  }
+}
+
+async function eliminarBonoUI(marcaTemporal) {
+  if (!confirm('¿Eliminar este bono? Si es de gastos médicos, el monto vuelve a quedar disponible en el tope.')) return;
+  mostrarBannerBonos('cargando', 'Eliminando bono...');
+  try {
+    const params = new URLSearchParams({ accion: 'eliminarBono', marcaTemporal });
+    const data = await llamarWebAppJSONP(`${WEB_APP_URL}?${params.toString()}`);
+    if (data.success) {
+      mostrarBannerBonos('ok', '✓ ' + data.mensaje);
+      await cargarMes();
+    } else {
+      mostrarBannerBonos('error', '⚠️ ' + (data.mensaje || 'No se pudo eliminar'));
+    }
+  } catch (e) {
+    mostrarBannerBonos('error', '⚠️ ' + e.message);
+  }
+}
+
 function cambiarMes(delta) {
   cerrarDetalle();
   fechaVista.setDate(1);
@@ -1065,6 +1383,7 @@ function cambiarMes(delta) {
 // Inicializar: muestra lo que hay y, si la última lectura de Gmail tiene
 // más de 15 minutos, busca correos nuevos en segundo plano.
 actualizarCamposSolicitud();
+actualizarCamposBono();
 cargarMes().then(() => {
   if (Date.now() - ultimaSincronizacion > 15 * 60 * 1000) actualizarDesdeGmail(0, true);
 });
